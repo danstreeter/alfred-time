@@ -17,6 +17,9 @@ class Entrance extends Menu
             return;
         }
         if ($runningTimer = $serviceEnabled->runningTimer()) {
+            // Re-run the script every second so the elapsed time ticks live.
+            ScriptFilter::rerun(1);
+
             ScriptFilter::add(
                 self::startTimer(),
                 self::stopCurrentTimer($runningTimer),
@@ -32,17 +35,22 @@ class Entrance extends Menu
     {
         // Services that only return a timer ID (not a timer object) get a generic label.
         $description = is_object($runningTimer) ? (string) ($runningTimer->description ?? '') : '';
-        $minutes = self::elapsedMinutes($runningTimer);
+        $seconds = self::elapsedSeconds($runningTimer);
 
         return Item::create()
             ->uid('stop_timer')
             ->title($description !== '' ? 'Stop "' . $description . '"' : 'Stop current timer')
-            ->subtitle($minutes === null ? 'That timer is currently running!' : "$minutes mins")
+            ->subtitle($seconds === null ? 'That timer is currently running!' : self::formatElapsed($seconds))
             ->arg('do')
             ->variable('action', 'stop');
     }
 
-    private static function elapsedMinutes($runningTimer)
+    private static function formatElapsed($seconds)
+    {
+        return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
+    }
+
+    private static function elapsedSeconds($runningTimer)
     {
         if (! is_object($runningTimer)) {
             return null;
@@ -52,12 +60,12 @@ class Entrance extends Menu
         if (isset($runningTimer->timeInterval->start)) {
             $start = strtotime($runningTimer->timeInterval->start);
 
-            return $start ? (int) floor((time() - $start) / 60) : null;
+            return $start ? max(0, time() - $start) : null;
         }
 
         // Toggl: duration of a running timer is negative (minus its start timestamp).
         if (isset($runningTimer->duration) && $runningTimer->duration < 0) {
-            return (int) floor((time() + $runningTimer->duration) / 60);
+            return max(0, time() + (int) $runningTimer->duration);
         }
 
         return null;
