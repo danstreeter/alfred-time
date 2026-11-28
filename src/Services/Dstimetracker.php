@@ -88,7 +88,7 @@ class Dstimetracker extends TimerService
                 'query' => ['in-progress' => 'true'],
             ]);
 
-            return $timers[0]->id ?? false;
+            return isset($timers[0]->id) ? $timers[0] : false;
         } catch (\Exception $e) {
             return false;
         }

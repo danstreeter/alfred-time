@@ -12,35 +12,55 @@ class Entrance extends Menu
 {
     public static function scriptFilter()
     {
-        ScriptFilter::add(
-            self::timerAction(),
-            self::setupWorkflow()
-        );
-    }
-
-    private static function timerAction()
-    {
         $serviceEnabled = Workflow::serviceEnabled();
-
         if (! $serviceEnabled) {
             return;
         }
-
-        if ($serviceEnabled->runningTimer()) {
-            return self::stopCurrentTimer();
+        if ($runningTimer = $serviceEnabled->runningTimer()) {
+            ScriptFilter::add(
+                self::startTimer(),
+                self::stopCurrentTimer($runningTimer),
+            );
+        } else {
+            ScriptFilter::add(
+                self::startTimer()
+            );
         }
-
-        return self::startTimer();
     }
 
-    private static function stopCurrentTimer()
+    private static function stopCurrentTimer($runningTimer)
     {
+        // Services that only return a timer ID (not a timer object) get a generic label.
+        $description = is_object($runningTimer) ? (string) ($runningTimer->description ?? '') : '';
+        $minutes = self::elapsedMinutes($runningTimer);
+
         return Item::create()
             ->uid('stop_timer')
-            ->title('Stop current timer')
-            ->subtitle('That timer is currently running!')
+            ->title($description !== '' ? 'Stop "' . $description . '"' : 'Stop current timer')
+            ->subtitle($minutes === null ? 'That timer is currently running!' : "$minutes mins")
             ->arg('do')
             ->variable('action', 'stop');
+    }
+
+    private static function elapsedMinutes($runningTimer)
+    {
+        if (! is_object($runningTimer)) {
+            return null;
+        }
+
+        // Clockify-style timers (DS Time Tracker): ISO start time.
+        if (isset($runningTimer->timeInterval->start)) {
+            $start = strtotime($runningTimer->timeInterval->start);
+
+            return $start ? (int) floor((time() - $start) / 60) : null;
+        }
+
+        // Toggl: duration of a running timer is negative (minus its start timestamp).
+        if (isset($runningTimer->duration) && $runningTimer->duration < 0) {
+            return (int) floor((time() + $runningTimer->duration) / 60);
+        }
+
+        return null;
     }
 
     private static function startTimer()
@@ -54,7 +74,7 @@ class Entrance extends Menu
                         ->subtitle('Continue a timer')
                         ->arg('choose_timer')
                 )
-                ->arg('choose_project')
+				->arg('choose_project')
                 ->variable('timer_description', self::userInput());
         }
     }
