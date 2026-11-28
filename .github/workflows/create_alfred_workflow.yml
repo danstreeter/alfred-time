@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           set-safe-directory: /app
 
@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         uses: php-actions/composer@v6
         with:
-          php_version: "8.4.1"
+          php_version: "8.6.0"
 
       - name: Build Alfred workflow
         id: builder
@@ -41,7 +41,7 @@ jobs:
           custom_version: ${{ steps.get_version.outputs.version }}
 
       - name: Create Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ steps.builder.outputs.workflow_file }}
           tag_name: ${{ steps.get_version.outputs.version }}
