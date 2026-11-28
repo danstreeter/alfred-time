@@ -14,7 +14,8 @@ class Setup extends Menu
             self::toggl(),
             self::harvest(),
             self::everhour(),
-            self::clockify()
+            self::clockify(),
+            self::dstimetracker()
         );
     }
 
@@ -52,5 +53,14 @@ class Setup extends Menu
             ->subtitle('')
             ->icon(Icon::create('resources/icons/clockify.png'))
             ->arg('clockify_setup');
+    }
+
+    private static function dstimetracker()
+    {
+        return Item::create()
+            ->title('Setup DSTimeTracker')
+            ->subtitle('')
+            ->icon(Icon::create('resources/icons/dstimetracker.png'))
+            ->arg('dstimetracker_setup');
     }
 }

@@ -3,6 +3,7 @@
 namespace Godbout\Alfred\Time;
 
 use Godbout\Alfred\Time\Services\Clockify;
+use Godbout\Alfred\Time\Services\Dstimetracker;
 use Godbout\Alfred\Time\Services\Everhour;
 use Godbout\Alfred\Time\Services\Harvest;
 use Godbout\Alfred\Time\Services\Toggl;
@@ -16,6 +17,7 @@ class Workflow extends BaseWorkflow
         'harvest',
         'everhour',
         'clockify',
+        'dstimetracker',
     ];
 
     private $config = null;
@@ -123,6 +125,13 @@ class Workflow extends BaseWorkflow
         if (self::getInstance()->getConfig()->read('clockify.is_active')) {
             return new Clockify(
                 Workflow::getConfig()->read('clockify.api_token')
+            );
+        }
+
+        if (self::getInstance()->getConfig()->read('dstimetracker.is_active')) {
+            return new Dstimetracker(
+                Workflow::getConfig()->read('dstimetracker.base_url'),
+                Workflow::getConfig()->read('dstimetracker.api_token')
             );
         }
 

@@ -14,4 +14,9 @@ return [
         'is_active' => false,
         'api_token' => '',
     ],
+    'dstimetracker' => [
+        'is_active' => false,
+        'base_url' => '',
+        'api_token' => '',
+    ],
 ];
