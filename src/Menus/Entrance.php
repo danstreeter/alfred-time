@@ -20,10 +20,13 @@ class Entrance extends Menu
             // Re-run the script every second so the elapsed time ticks live.
             ScriptFilter::rerun(1);
 
-            ScriptFilter::add(
-                self::startTimer(),
-                self::stopCurrentTimer($runningTimer),
-            );
+            // Typing "stop" puts the stop action first so it's the quickest to hit.
+            $items = [self::startTimer(), self::stopCurrentTimer($runningTimer)];
+            if (strcasecmp(trim(self::userInput()), 'stop') === 0) {
+                $items = array_reverse($items);
+            }
+
+            ScriptFilter::add(...$items);
         } else {
             ScriptFilter::add(
                 self::startTimer()
@@ -38,7 +41,6 @@ class Entrance extends Menu
         $seconds = self::elapsedSeconds($runningTimer);
 
         return Item::create()
-            ->uid('stop_timer')
             ->title($description !== '' ? 'Stop "' . $description . '"' : 'Stop current timer')
             ->subtitle($seconds === null ? 'That timer is currently running!' : self::formatElapsed($seconds))
             ->arg('do')
@@ -75,7 +77,6 @@ class Entrance extends Menu
     {
         if (! empty(Workflow::serviceEnabled())) {
             return Item::create()
-                ->uid('start_timer')
                 ->title('Start "' . self::userInput() . '"')
                 ->mod(
                     Cmd::create()
